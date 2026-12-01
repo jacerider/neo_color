@@ -10,6 +10,7 @@ use Drupal\Core\Form\FormStateInterface;
 use Drupal\neo_build\NeoBuild;
 use Drupal\neo_color\Entity\Pallet;
 use Drupal\neo_color\PalletInterface;
+use Drupal\neo_color\PalletNameClash;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
@@ -282,6 +283,29 @@ final class PalletForm extends EntityForm implements ContainerInjectionInterface
     }
 
     return $form;
+  }
+
+  /**
+   * {@inheritdoc}
+   *
+   * A new palette's machine name must not be a Tailwind utility name: it
+   * becomes `text-<name>`, `bg-<name>` and so on, and colliding with
+   * `text-lg` or `border-dashed` silently breaks one of the two. Existing
+   * palettes (the locked `base`) are not re-checked.
+   */
+  public function validateForm(array &$form, FormStateInterface $form_state) {
+    parent::validateForm($form, $form_state);
+    if (!$this->entity->isNew()) {
+      return;
+    }
+    $id = (string) $form_state->getValue('id');
+    if ($id !== '' && ($clash = PalletNameClash::find($id))) {
+      $form_state->setErrorByName('id', $this->t('%name is already a Tailwind utility name: @clash. A palette called %name would make @utility mean two things, and one of them would stop working. Choose another name.', [
+        '%name' => $id,
+        '@clash' => $clash,
+        '@utility' => 'text-' . $id,
+      ]));
+    }
   }
 
   /**

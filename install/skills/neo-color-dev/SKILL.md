@@ -195,6 +195,14 @@ under `vars`). The script is still the tool for *contrast math* and cross-scheme
   finds nothing — and utilities are emitted **on demand** (only if the class appears
   literally in scanned source). A JS-injected test class won't generate; verify by
   reading the CSS *variables* instead.
+- **A palette's machine name is a Tailwind color name.** It becomes `text-<id>`,
+  `bg-<id>`, `border-<id>`, `shadow-<id>`…, so a name Tailwind already uses collides and
+  one meaning silently loses. The locked `base` palette is the standing case: on a Neo
+  site `text-base` is the base color (the 500 shade), never the 1rem font size; write
+  `text-[1rem]` for the size and `text-base-500` for the color. New palettes are refused
+  such names (`PalletNameClash::find()`, checked in `PalletForm::validateForm()`; existing
+  ones are not re-checked). Renaming `base` was weighed and deferred: it is also a scheme
+  role and appears ~600 times per site.
 - This skill's source is `neo_color/install/skills/neo-color-dev/SKILL.md`; the
   active copy is `.claude/skills/neo-color-dev/SKILL.md` (aggregated by
   `drush neo:build:install`). Edit the source, keep the two identical.
