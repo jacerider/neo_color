@@ -45,6 +45,18 @@ class NeoBuildInlineEventSubscriber implements EventSubscriberInterface {
         $event->addCssValue($key, $value);
       }
     }
+    // Fixed role colors: each scheme role's root ramp again, under a name no
+    // scheme or `.scheme--reset` re-scopes (`--color-accent-fixed-500`). For
+    // a brand color that must look the same in every scheme, such as gold
+    // text over a photo, while still following the palette when it changes.
+    foreach (SchemeInterface::PALLETS as $palletId) {
+      if (isset($pallets[$palletId])) {
+        $fixed = $pallets[$palletId]->getCssData($palletId . '-fixed');
+        foreach ($fixed as $key => $value) {
+          $event->addCssValue($key, $value);
+        }
+      }
+    }
     $event->addCacheTags(['config:neo_pallet_list']);
 
     /** @var \Drupal\neo_color\SchemeInterface[] $schemes */

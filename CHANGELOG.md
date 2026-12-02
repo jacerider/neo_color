@@ -1,5 +1,21 @@
 # Changelog
 
+## Fixed role colors that no scheme re-scopes
+
+**Each scheme role (`primary`, `secondary`, `accent`, `base`) has a fixed twin,
+`{role}-fixed`** (`text-accent-fixed-500`, `bg-primary-fixed-500/40`,
+`text-accent-fixed-500-content`, ...). Numbered role shades follow the scheme: a
+scheme can give a role another palette, and dark schemes transform ramps, so
+inside a dark scheme `accent-500` can be a different color. A brand color that must
+look the same everywhere, such as gold text over a photo, had no token and was
+hard-coded as a hex, which does not follow the palette.
+
+The fixed twin reads root-only variables (`--color-{role}-fixed-{shade}`, plus the
+bare, `-content` and `-hover` forms) that schemes and `.scheme--reset` never
+re-scope, so it is identical in every scheme and still follows the palette when it
+changes. Use it on media or a fixed fill, not as text on the scheme surface, where
+it can fail contrast.
+
 ## New palettes cannot take a Tailwind utility name
 
 **A palette named after a Tailwind utility silently broke one of the two.** A palette's

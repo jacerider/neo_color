@@ -87,6 +87,7 @@ Naming rules that trip everyone up:
 | `--color-{role}-{shade}` | exact ramp shade | `--color-primary-500` (raw brand) |
 | `--color-{role}` (bare) | **shade 500** by convention | `bg-primary`, `text-accent` |
 | `--color-…-content` | **ink legible *on that color as a background*** | `--color-base-500-content` = ink for a `bg-base-500` box |
+| `--color-{role}-fixed-{shade}` | the role's **root** ramp, never re-scoped by a scheme or `.scheme--reset` | `text-accent-fixed-500` (brand gold over a photo) |
 
 The surface vs. the `base` family — the #1 confusion:
 
@@ -116,8 +117,14 @@ surface so they never collide with it):
 
 Key rule: **`base` is excluded** from the bare-token contrast pick (bg-base is a
 surface step, not a contrast element; `text-base` is a font size, not a color).
-Numbered shades (`--color-primary-500`) always stay the raw brand — only the bare
-token, its `-content`, and its `-hover` pair move. Where a role's 500 already
+Numbered shades (`--color-primary-500`) are never contrast-picked — only the bare
+token, its `-content`, and its `-hover` pair move. They are still scheme-scoped,
+though: a scheme can assign a role a different palette (coss's dark scheme makes
+`accent` rust) and dark schemes transform ramps. For a brand color that must be
+identical in every scheme, use the fixed twin: `{role}-fixed-*` (root-only vars from
+`NeoBuildInlineEventSubscriber`, theme colors from `onBuild()`, built over
+`SchemeInterface::PALLETS`). Only for color *on media or a fixed fill*; on a scheme
+surface it can fail contrast. Where a role's 500 already
 clears the target, the pick returns 500 and nothing changes. Switching a role's
 `{role}_contrast` flag off in the scheme form pins its bare token and button fill
 to the raw 500 (hover still steps — buttons, links, and the bare-token `-hover`

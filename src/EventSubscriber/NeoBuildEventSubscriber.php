@@ -6,6 +6,7 @@ namespace Drupal\neo_color\EventSubscriber;
 
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\neo_build\Event\NeoBuildEvent;
+use Drupal\neo_color\SchemeInterface;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 
 /**
@@ -73,6 +74,24 @@ class NeoBuildEventSubscriber implements EventSubscriberInterface {
         if ($id === 'base') {
           $theme['colors']['shadow'][$shadeId] = "rgb(var(--color-shadow-$shadeId))";
         }
+      }
+    }
+
+    // The fixed role colors (`text-accent-fixed-500`): the same ramp as the
+    // role, read from root-only vars that no scheme re-scopes.
+    // @see \Drupal\neo_color\EventSubscriber\NeoBuildInlineEventSubscriber
+    foreach (SchemeInterface::PALLETS as $palletId) {
+      if (!isset($pallets[$palletId])) {
+        continue;
+      }
+      $id = $palletId . '-fixed';
+      $theme['colors'][$id]['DEFAULT'] = "rgb(var(--color-$id))";
+      $theme['colors'][$id . '-content']['DEFAULT'] = "rgb(var(--color-$id-content))";
+      $theme['colors'][$id . '-hover']['DEFAULT'] = "rgb(var(--color-$id-hover))";
+      $theme['colors'][$id . '-hover-content']['DEFAULT'] = "rgb(var(--color-$id-hover-content))";
+      foreach (array_keys($pallets[$palletId]->getShades()) as $shadeId) {
+        $theme['colors'][$id][$shadeId] = "rgb(var(--color-$id-$shadeId))";
+        $theme['colors'][$id][$shadeId . '-content'] = "rgb(var(--color-$id-$shadeId-content))";
       }
     }
 
