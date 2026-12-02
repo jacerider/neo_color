@@ -31,9 +31,9 @@
  */
 #}
 {% set dot = 'h-2.5 w-2.5 rounded-full border' %}
-{% set ring = 'border-color: rgb(var(--color-base-0-content))' %}
+{% set ring = 'border-color: rgb(var(--color-neutral-0-content))' %}
 <div class="neo-schemes-swatch flex w-full flex-col items-center gap-1">
-  <div class="{{ neo_scheme ? selector }} flex w-full flex-col items-center gap-2 rounded-md border {{ neo_scheme ? 'border-shadow-300 bg-base-0 text-base-0-content' : 'border-base-300 bg-base-0 text-base-400' }} p-2">
+  <div class="{{ neo_scheme ? selector }} flex w-full flex-col items-center gap-2 rounded-md border {{ neo_scheme ? 'border-shadow-300 bg-neutral-0 text-neutral-0-content' : 'border-neutral-300 bg-neutral-0 text-neutral-400' }} p-2">
     <div class="text-xl leading-none"><span class="font-bold">A</span>a</div>
     <div class="flex items-center gap-1.5">
       {% if neo_scheme %}
@@ -41,9 +41,9 @@
         <span class="{{ dot }}" style="background-color: rgb(var(--color-secondary-500)); {{ ring }}"></span>
         <span class="{{ dot }}" style="background-color: rgb(var(--color-accent-500)); {{ ring }}"></span>
       {% else %}
-        <span class="{{ dot }} border-base-300 bg-base-100"></span>
-        <span class="{{ dot }} border-base-300 bg-base-100"></span>
-        <span class="{{ dot }} border-base-300 bg-base-100"></span>
+        <span class="{{ dot }} border-neutral-300 bg-neutral-100"></span>
+        <span class="{{ dot }} border-neutral-300 bg-neutral-100"></span>
+        <span class="{{ dot }} border-neutral-300 bg-neutral-100"></span>
       {% endif %}
     </div>
   </div>

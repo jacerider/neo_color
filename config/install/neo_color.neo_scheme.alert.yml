@@ -9,7 +9,7 @@ label: Alert
 dark: true
 colorize: true
 colorize_offset: 0
-base: alert
+neutral: alert
 primary: alert
 secondary: alert
 accent: alert

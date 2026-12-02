@@ -7,7 +7,7 @@ label: 'Primary Solid Light'
 dark: false
 colorize: true
 colorize_offset: 100
-base: primary
+neutral: primary
 primary: primary
 secondary: primary
 accent: accent

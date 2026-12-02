@@ -72,15 +72,15 @@ class NeoBuildInlineEventSubscriber implements EventSubscriberInterface {
           $pallet = $pallets[$palletId];
           foreach ($pallet->getCssData() as $key => $value) {
             // Revert the semantic defaults to root too, so bg-/text-/border-
-            // default inside a reset scope drop back to the base palette.
-            if ($palletId === 'base') {
-              if ($key === '--color-base-0') {
+            // default inside a reset scope drop back to the neutral palette.
+            if ($palletId === 'neutral') {
+              if ($key === '--color-neutral-0') {
                 $event->addCssValue('--background-color-default', 'rgb(' . $value . ')', '.scheme--reset');
               }
-              if ($key === '--color-base-0-content') {
+              if ($key === '--color-neutral-0-content') {
                 $event->addCssValue('--text-color-default', 'rgb(' . $value . ')', '.scheme--reset');
               }
-              if ($key === '--color-base-200') {
+              if ($key === '--color-neutral-200') {
                 $event->addCssValue('--color-border-default', 'rgb(' . $value . ')', '.scheme--reset');
               }
             }
@@ -98,19 +98,19 @@ class NeoBuildInlineEventSubscriber implements EventSubscriberInterface {
       foreach ($schemes as $scheme) {
         foreach ($scheme->getCssData() as $key => $value) {
           // Re-pin the semantic default tokens to the scheme's own surface
-          // values. Their @theme definitions are `rgb(var(--color-base-*))`
+          // values. Their @theme definitions are `rgb(var(--color-neutral-*))`
           // resolved against :root, so without this override they keep the
           // root color even inside a scheme. `--color-border-default` is the
           // var the preflight `*` border-color rule reads, so this makes the
           // DEFAULT border of every element follow the scheme (no
           // .border-default class needed) — alongside bg-/text-default.
-          if ($key === '--color-base-0') {
+          if ($key === '--color-neutral-0') {
             $event->addCssValue('--background-color-default', 'rgb(' . $value . ')', '.' . $scheme->getSelector());
           }
-          if ($key === '--color-base-0-content') {
+          if ($key === '--color-neutral-0-content') {
             $event->addCssValue('--text-color-default', 'rgb(' . $value . ')', '.' . $scheme->getSelector());
           }
-          if ($key === '--color-base-200') {
+          if ($key === '--color-neutral-200') {
             $event->addCssValue('--color-border-default', 'rgb(' . $value . ')', '.' . $scheme->getSelector());
           }
           $event->addCssValue($key, $value, '.' . $scheme->getSelector());

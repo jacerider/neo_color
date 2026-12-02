@@ -8,7 +8,7 @@ id: default
 label: Default
 dark: false
 colorize: false
-base: base
+neutral: neutral
 primary: primary
 secondary: secondary
 accent: accent

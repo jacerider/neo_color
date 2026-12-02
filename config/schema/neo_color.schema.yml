@@ -165,9 +165,9 @@ neo_color.neo_scheme.*:
     colorize_natural:
       type: boolean
       label: 'Natural saturation'
-    base:
+    neutral:
       type: string
-      label: 'Base Pallet'
+      label: 'Neutral Pallet'
     primary:
       type: string
       label: 'Primary Pallet'

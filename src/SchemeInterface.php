@@ -19,19 +19,19 @@ interface SchemeInterface extends ConfigEntityInterface {
    * @var string[]
    */
   const PALLETS = [
-    'base',
+    'neutral',
     'primary',
     'secondary',
     'accent',
   ];
 
   /**
-   * Get the base pallet.
+   * Get the neutral pallet.
    *
    * @return string
-   *   The base pallet.
+   *   The neutral pallet.
    */
-  public function getBase():string;
+  public function getNeutral():string;
 
   /**
    * Get the primary pallet.

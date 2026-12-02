@@ -86,7 +86,7 @@ function template_preprocess_neo_scheme_preview(&$variables) {
     $variables['colorize'] = $scheme->get('colorize');
     $variables['colorize_offset'] = (int) ($scheme->get('colorize_offset') ?? 100);
     $variables['selector'] = $scheme->getSelector();
-    $variables['base'] = $scheme->getBase();
+    $variables['neutral'] = $scheme->getNeutral();
     $variables['primary'] = $scheme->getPrimary();
     $variables['secondary'] = $scheme->getSecondary();
     $variables['accent'] = $scheme->getAccent();
@@ -112,7 +112,7 @@ function template_preprocess_neo_scheme_swatch(&$variables) {
     $variables['dark'] = $scheme->get('dark');
     $variables['colorize'] = $scheme->get('colorize');
     $variables['selector'] = $scheme->getSelector();
-    $variables['base'] = $scheme->getBase();
+    $variables['neutral'] = $scheme->getNeutral();
     $variables['primary'] = $scheme->getPrimary();
     $variables['secondary'] = $scheme->getSecondary();
     $variables['accent'] = $scheme->getAccent();

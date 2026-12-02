@@ -7,7 +7,7 @@ label: 'Secondary Solid Light'
 dark: false
 colorize: true
 colorize_offset: 100
-base: secondary
+neutral: secondary
 primary: secondary
 secondary: secondary
 accent: accent

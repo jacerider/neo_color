@@ -9,7 +9,7 @@ label: Success
 dark: true
 colorize: true
 colorize_offset: 0
-base: success
+neutral: success
 primary: success
 secondary: success
 accent: success

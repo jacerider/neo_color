@@ -9,7 +9,7 @@ label: 'Accent Solid Dark'
 dark: true
 colorize: true
 colorize_offset: 100
-base: accent
+neutral: accent
 primary: accent
 secondary: accent
 accent: primary

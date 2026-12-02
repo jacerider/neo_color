@@ -7,7 +7,7 @@ label: 'Accent Solid Light'
 dark: false
 colorize: true
 colorize_offset: 100
-base: accent
+neutral: accent
 primary: accent
 secondary: accent
 accent: primary

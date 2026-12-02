@@ -18,12 +18,11 @@ use PHPUnit\Framework\Attributes\Group;
 class PalletNameClashTest extends UnitTestCase {
 
   /**
-   * Of the palettes neo_color ships, only `base` collides (`text-base`).
+   * None of the palettes neo_color ships collides with a utility.
    *
-   * The check refuses new palettes only; this pins that it would not have
-   * refused any shipped one but the one that motivated it.
+   * `base` did (`text-base`), which is why 2.0 ships it as `neutral`.
    */
-  public function testShippedPalettesAreFreeExceptBase(): void {
+  public function testShippedPalettesAreFree(): void {
     $dir = dirname(__DIR__, 3) . '/config/install';
     $ids = array_map(
       fn (string $file) => substr(basename($file, '.yml'), strlen('neo_color.neo_pallet.')),
@@ -31,7 +30,16 @@ class PalletNameClashTest extends UnitTestCase {
     );
     $this->assertNotEmpty($ids, 'Premise: the shipped palettes are found.');
     $clashing = array_values(array_filter($ids, fn (string $id) => PalletNameClash::find($id) !== NULL));
-    $this->assertSame(['base'], $clashing);
+    $this->assertContains('neutral', $ids);
+    $this->assertNotContains('base', $ids);
+    $this->assertSame([], $clashing);
+  }
+
+  /**
+   * The 2.0 name for `base`, `neutral`, is not reserved.
+   */
+  public function testNeutralIsFree(): void {
+    $this->assertNull(PalletNameClash::find('neutral'));
   }
 
   /**

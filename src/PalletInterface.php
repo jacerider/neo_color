@@ -31,7 +31,7 @@ interface PalletInterface extends ConfigEntityInterface {
    * @var string[]
    */
   const PROTECTED = [
-    'base',
+    'neutral',
     'primary',
     'secondary',
     'accent',
@@ -71,7 +71,7 @@ interface PalletInterface extends ConfigEntityInterface {
    * @var string[]
    */
   const LOCKED = [
-    'base',
+    'neutral',
     'primary',
     'secondary',
     'accent',
@@ -114,7 +114,7 @@ interface PalletInterface extends ConfigEntityInterface {
    * @param bool $dark
    *   If TRUE, the shades are reversed (dark scheme).
    * @param bool $scale
-   *   If TRUE, the shades are scaled around the 500 shade (colorized base).
+   *   If TRUE, the shades are scaled around the 500 shade (colorized neutral).
    * @param int $colorizeOffset
    *   How far the colorized surface is tinted away from the brand 500 shade
    *   (0-100). 0 anchors the surface at the exact 500 color; 100 is the full

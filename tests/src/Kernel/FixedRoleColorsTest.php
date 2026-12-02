@@ -98,7 +98,7 @@ final class FixedRoleColorsTest extends KernelTestBase {
     $this->assertSame('rgb(var(--color-accent-fixed-500))', $colors['accent-fixed'][500]);
     $this->assertSame('rgb(var(--color-accent-fixed-500-content))', $colors['accent-fixed']['500-content']);
     $this->assertSame('rgb(var(--color-accent-fixed))', $colors['accent-fixed']['DEFAULT']);
-    $this->assertSame('rgb(var(--color-base-fixed-950))', $colors['base-fixed'][950]);
+    $this->assertSame('rgb(var(--color-neutral-fixed-950))', $colors['neutral-fixed'][950]);
     $this->assertArrayNotHasKey('info-fixed', $colors);
   }
 

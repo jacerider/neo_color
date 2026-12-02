@@ -9,7 +9,7 @@ label: 'Secondary Dark'
 dark: true
 colorize: false
 colorize_offset: 100
-base: base
+neutral: neutral
 primary: secondary
 secondary: secondary
 accent: primary

@@ -1,5 +1,26 @@
 # Changelog
 
+## 2.0: the `base` palette and scheme role are now `neutral`
+
+**Breaking.** A palette's machine name becomes a Tailwind color, so the `base` palette made
+`text-base` a color (its 500 shade) and Tailwind's `text-base` font size (1rem) did not exist.
+neo_color 2.0 calls the palette and the scheme role `neutral`: `bg-neutral-0`,
+`text-neutral-900`, `--color-neutral-*`, `Scheme::getNeutral()`. There are no `base-*` aliases,
+and bare `text-base` is Tailwind's 1rem again.
+
+- **Update hook `neo_color_update_20001`** renames the `base` palette to `neutral` (shades and
+  settings kept), moves every scheme's `base` role to `neutral`, points palettes whose content
+  color came from `base` at `neutral`, and rewrites stored color values such as `base-900` in
+  any config (for example `neo_loader.settings`) to `neutral-900`. The shipped `neutral` palette
+  (Tailwind's fixed grays, disabled by default) is retired: the update deletes it, and stops
+  without changing anything if a site has it enabled or a scheme uses it.
+- The gray-family fallback (`gray`, `slate`, `zinc`, `stone` alias the neutral palette when not
+  enabled) no longer lists `neutral`, which is the palette itself.
+- `drush neo:color:schemes` / `neo:color:scheme` fields: `base` is `neutral`, `pallet_base` is
+  `pallet_neutral`, `base_content` is `neutral_content`.
+- Templates and CSS are not migrated by the update: run `drush neo:color:migrate-neutral`, then
+  rebuild the assets. `base` stays a refused palette name.
+
 ## Fixed role colors that no scheme re-scopes
 
 **Each scheme role (`primary`, `secondary`, `accent`, `base`) has a fixed twin,

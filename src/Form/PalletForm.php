@@ -291,7 +291,7 @@ final class PalletForm extends EntityForm implements ContainerInjectionInterface
    * A new palette's machine name must not be a Tailwind utility name: it
    * becomes `text-<name>`, `bg-<name>` and so on, and colliding with
    * `text-lg` or `border-dashed` silently breaks one of the two. Existing
-   * palettes (the locked `base`) are not re-checked.
+   * palettes (the locked `neutral`) are not re-checked.
    */
   public function validateForm(array &$form, FormStateInterface $form_state) {
     parent::validateForm($form, $form_state);

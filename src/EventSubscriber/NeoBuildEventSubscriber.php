@@ -44,10 +44,10 @@ class NeoBuildEventSubscriber implements EventSubscriberInterface {
     $collection->addTailwindThemeItem('--color-inherit', 'inherit');
     $collection->addTailwindThemeItem('--color-current', 'currentColor');
     $collection->addTailwindThemeItem('--color-transparent', 'transparent');
-    $collection->addTailwindThemeItem('--color-white', 'rgb(var(--color-base-0))');
-    $collection->addTailwindThemeItem('--color-white-content', 'rgb(var(--color-base-950))');
-    $collection->addTailwindThemeItem('--color-black', 'rgb(var(--color-base-950))');
-    $collection->addTailwindThemeItem('--color-black-content', 'rgb(var(--color-base-0))');
+    $collection->addTailwindThemeItem('--color-white', 'rgb(var(--color-neutral-0))');
+    $collection->addTailwindThemeItem('--color-white-content', 'rgb(var(--color-neutral-950))');
+    $collection->addTailwindThemeItem('--color-black', 'rgb(var(--color-neutral-950))');
+    $collection->addTailwindThemeItem('--color-black-content', 'rgb(var(--color-neutral-0))');
     // Explicit link tokens: the `link` / `link-hover` theme colors (used as
     // text-/bg-/border- utilities, with a hover: prefix on the latter) color
     // any element like a scheme link. The vars are the text-grade (4.5:1)
@@ -71,7 +71,7 @@ class NeoBuildEventSubscriber implements EventSubscriberInterface {
       foreach ($pallet->getShades() as $shadeId => $shade) {
         $theme['colors'][$id][$shadeId] = "rgb(var(--color-$id-$shadeId))";
         $theme['colors'][$id][$shadeId . '-content'] = "rgb(var(--color-$id-$shadeId-content))";
-        if ($id === 'base') {
+        if ($id === 'neutral') {
           $theme['colors']['shadow'][$shadeId] = "rgb(var(--color-shadow-$shadeId))";
         }
       }
@@ -95,16 +95,16 @@ class NeoBuildEventSubscriber implements EventSubscriberInterface {
       }
     }
 
-    // Fall back the Tailwind "gray" family scales to "base" when their
+    // Fall back the Tailwind "gray" family scales to "neutral" when their
     // pallet is not enabled, so components copied from the internet (which use
-    // gray/slate/zinc/neutral/stone) render against the standardized base
-    // palette. base is scheme-scoped, so these aliases are scheme-reactive too.
-    // An enabled pallet of the same name keeps its own colors (isset guard).
-    if (isset($theme['colors']['base'])) {
-      foreach (['gray', 'slate', 'zinc', 'neutral', 'stone'] as $alias) {
+    // gray/slate/zinc/stone) render against the standardized neutral palette.
+    // neutral is scheme-scoped, so these aliases are scheme-reactive too. An
+    // enabled pallet of the same name keeps its own colors (isset guard).
+    if (isset($theme['colors']['neutral'])) {
+      foreach (['gray', 'slate', 'zinc', 'stone'] as $alias) {
         if (!isset($pallets[$alias])) {
-          $theme['colors'][$alias] = $theme['colors']['base'];
-          $theme['colors'][$alias . '-content'] = $theme['colors']['base-content'];
+          $theme['colors'][$alias] = $theme['colors']['neutral'];
+          $theme['colors'][$alias . '-content'] = $theme['colors']['neutral-content'];
         }
       }
     }
@@ -148,10 +148,10 @@ class NeoBuildEventSubscriber implements EventSubscriberInterface {
     //
     // @tailwindcss/typography hardcodes slate `--tw-prose-*` values (in the
     // `utilities` layer), so prose ignores the scheme entirely — e.g. dark
-    // slate body text rendered on a dark/solid scheme background. The base
+    // slate body text rendered on a dark/solid scheme background. The neutral
     // palette can't fix this: its scale runs surface -> black and does not
     // invert on dark schemes, so the only reliably-readable foreground is
-    // `--text-color-default` (the scheme's base-0-content pairing).
+    // `--text-color-default` (the scheme's neutral-0-content pairing).
     //
     // Scope the override to scheme containers so unscoped prose keeps the
     // plugin's tuned defaults (no regression, and `--text-color-default` is

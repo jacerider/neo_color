@@ -9,7 +9,7 @@ label: 'Primary Solid'
 dark: true
 colorize: true
 colorize_offset: 0
-base: primary
+neutral: primary
 primary: primary
 secondary: primary
 accent: secondary

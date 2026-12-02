@@ -40,6 +40,6 @@ shades:
     color: '#431407'
     dark: '0'
 content:
-  pallet: base
+  pallet: neutral
   light: '50'
   dark: '950'

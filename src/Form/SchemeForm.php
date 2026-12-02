@@ -81,7 +81,7 @@ final class SchemeForm extends EntityForm {
       '#type' => 'checkbox',
       '#title' => $this->t('Colorize'),
       '#default_value' => $this->entity->get('colorize'),
-      '#description' => $this->t('Rebuild the <em>base</em> pallet as a brand-tinted surface using the base pallet\'s <em>500</em> color. The surface still follows "Dark Mode": a light brand tint when off, a dark brand shade when on.'),
+      '#description' => $this->t('Rebuild the <em>neutral</em> pallet as a brand-tinted surface using the neutral pallet\'s <em>500</em> color. The surface still follows "Dark Mode": a light brand tint when off, a dark brand shade when on.'),
       '#ajax' => [
         'callback' => '::ajaxCallback',
         'wrapper' => 'neo-scheme',
@@ -95,7 +95,7 @@ final class SchemeForm extends EntityForm {
       '#max' => 200,
       '#step' => 5,
       '#default_value' => (int) ($this->entity->get('colorize_offset') ?? 100),
-      '#description' => $this->t("How far the surface is tinted away from the base pallet's <em>500</em> color. <em>0</em> keeps the surface at the exact <em>500</em> color; <em>100</em> is the full light/dark tint; <em>200</em> pushes all the way to a pure white (light) / black (dark) surface. At low values, default borders and base buttons intentionally converge toward the surface color."),
+      '#description' => $this->t("How far the surface is tinted away from the neutral pallet's <em>500</em> color. <em>0</em> keeps the surface at the exact <em>500</em> color; <em>100</em> is the full light/dark tint; <em>200</em> pushes all the way to a pure white (light) / black (dark) surface. At low values, default borders and default buttons intentionally converge toward the surface color."),
       '#states' => [
         'visible' => [
           ':input[name="colorize"]' => ['checked' => TRUE],
@@ -115,7 +115,7 @@ final class SchemeForm extends EntityForm {
       '#type' => 'checkbox',
       '#title' => $this->t('Natural saturation'),
       '#default_value' => (bool) $this->entity->get('colorize_natural'),
-      '#description' => $this->t("Take each shade's saturation from the base pallet's own ramp instead of from its <em>500</em> color. Leave this off for a brand pallet, whose saturation is even across the ramp. Turn it on when the base pallet is a neutral with a saturated dark end — its light shades are meant to read as near-gray, and the <em>500</em> anchor would tint them."),
+      '#description' => $this->t("Take each shade's saturation from the neutral pallet's own ramp instead of from its <em>500</em> color. Leave this off for a brand pallet, whose saturation is even across the ramp. Turn it on when the neutral pallet is a neutral with a saturated dark end — its light shades are meant to read as near-gray, and the <em>500</em> anchor would tint them."),
       '#states' => [
         'visible' => [
           ':input[name="colorize"]' => ['checked' => TRUE],
@@ -128,7 +128,7 @@ final class SchemeForm extends EntityForm {
     ];
 
     foreach ([
-      'base' => $this->t('Base Pallet'),
+      'neutral' => $this->t('Neutral Pallet'),
       'primary' => $this->t('Primary Pallet'),
       'secondary' => $this->t('Secondary Pallet'),
       'accent' => $this->t('Accent Pallet'),
@@ -148,7 +148,7 @@ final class SchemeForm extends EntityForm {
           '#neo_pallet' => $pallets[$this->entity->get($key)],
         ],
       ];
-      if ($key !== 'base') {
+      if ($key !== 'neutral') {
         $form[$key . '_contrast'] = [
           '#type' => 'checkbox',
           '#title' => $this->t('Auto-contrast'),

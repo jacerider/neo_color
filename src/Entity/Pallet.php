@@ -144,7 +144,7 @@ final class Pallet extends ConfigEntityBase implements PalletInterface {
    * {@inheritdoc}
    */
   public function getContentPalletId():string {
-    return $this->content['pallet'] ?? 'base';
+    return $this->content['pallet'] ?? 'neutral';
   }
 
   /**
@@ -227,11 +227,11 @@ final class Pallet extends ConfigEntityBase implements PalletInterface {
   public function getCssData($id = NULL, $dark = FALSE, $color = FALSE, $swap = FALSE, int $colorizeOffset = 100, bool $naturalSaturation = FALSE):array {
     $css = [];
     $id = $id ?? $this->id();
-    $shades = $this->getTransformedShades($dark, $color && $id === 'base', $colorizeOffset, $naturalSaturation);
-    $shadowHsl = $id === 'base' ? $this->getShadowAnchorHsl($shades) : NULL;
-    // Luminance of the scheme surface (base-0). Shadows are clamped to stay
+    $shades = $this->getTransformedShades($dark, $color && $id === 'neutral', $colorizeOffset, $naturalSaturation);
+    $shadowHsl = $id === 'neutral' ? $this->getShadowAnchorHsl($shades) : NULL;
+    // Luminance of the scheme surface (neutral-0). Shadows are clamped to stay
     // darker than this so a shadow never lightens the surface it falls on.
-    $surfaceLum = $id === 'base' ? $this->rgbLuminance($shades[0]->getRgb()) : 0.0;
+    $surfaceLum = $id === 'neutral' ? $this->rgbLuminance($shades[0]->getRgb()) : 0.0;
     // The bare `--color-$id` token (bg-primary, text-accent…) is always the
     // 500 brand shade. Colorized schemes now follow the mode like normal ones
     // (brand-tinted light/dark surface), so the brand tokens need no special
@@ -257,7 +257,7 @@ final class Pallet extends ConfigEntityBase implements PalletInterface {
         $css["--color-$id-hover"] = $rgb;
         $css["--color-$id-hover-content"] = $rgbContent;
       }
-      if ($id === 'base') {
+      if ($id === 'neutral') {
         $css["--color-shadow-$shadeId"] = $this->getShadowRgb($shade, $shadowHsl, $surfaceLum);
       }
     }
@@ -268,13 +268,13 @@ final class Pallet extends ConfigEntityBase implements PalletInterface {
    * Get the hue/saturation anchor for shadow colors.
    *
    * Shadows take their hue and saturation from the ramp's most chromatic
-   * shade so they stay tinted with the base color. Darkening a shade's RGB
+   * shade so they stay tinted with the neutral color. Darkening a shade's RGB
    * directly collapses to neutral gray on near-white/desaturated shades
-   * (e.g. the light end of a colorized base ramp), which has no hue left to
+   * (e.g. the light end of a colorized neutral ramp), which has no hue left to
    * preserve.
    *
    * @param \Drupal\neo_color\Shade[] $shades
-   *   The base shade ramp.
+   *   The neutral shade ramp.
    *
    * @return array
    *   The anchor shade's HSL values (h 0-360, s 0-100, l 0-100).
@@ -297,19 +297,19 @@ final class Pallet extends ConfigEntityBase implements PalletInterface {
    * Get the shadow color for a shade as a CSS RGB triplet.
    *
    * A shadow must always be darker than the surface it falls on — it can never
-   * lighten anything. The color keeps the base ramp's brand hue/saturation (so
-   * shadows are tinted, never a flat gray) at a darkened lightness, then is
-   * clamped so its luminance stays below both the shade it belongs to and the
-   * scheme surface (base-0). The clamp is what fixes light/colorized schemes,
-   * where a shade's own lightness would otherwise leave the "shadow" lighter
-   * than the surface and read as a glow.
+   * lighten anything. The color keeps the neutral ramp's brand
+   * hue/saturation (so shadows are tinted, never a flat gray) at a darkened
+   * lightness, then is clamped so its luminance stays below both the shade it
+   * belongs to and the scheme surface (neutral-0). The clamp is what fixes
+   * light/colorized schemes, where a shade's own lightness would otherwise
+   * leave the "shadow" lighter than the surface and read as a glow.
    *
    * @param \Drupal\neo_color\Shade $shade
    *   The shade to compute a shadow for.
    * @param array $anchorHsl
    *   The anchor HSL values from getShadowAnchorHsl().
    * @param float $surfaceLum
-   *   The luminance of the scheme surface (base-0).
+   *   The luminance of the scheme surface (neutral-0).
    *
    * @return string
    *   The shadow color as a space-separated RGB triplet.
@@ -320,7 +320,7 @@ final class Pallet extends ConfigEntityBase implements PalletInterface {
     // is numerically inflated for near-white/near-black shades (a chroma of
     // 5/255 at L 0.99 computes as ~100% saturation), which painted a vivid
     // brand-hue swatch where a barely-tinted shadow was expected (e.g. a warm
-    // base-50 producing a pure-orange shadow-50). The anchor is the ramp's
+    // neutral-50 producing a pure-orange shadow-50). The anchor is the ramp's
     // most chromatic shade, so its saturation already carries the tint.
     $sat = $anchorHsl['s'] / 100;
     $rgb = $this->hslToRgb((float) $anchorHsl['h'], $sat, ($hsl['l'] / 100) * 0.6);
@@ -460,11 +460,11 @@ final class Pallet extends ConfigEntityBase implements PalletInterface {
   }
 
   /**
-   * Scale the base shades for a colorized scheme.
+   * Scale the neutral shades for a colorized scheme.
    *
-   * Colorize turns the base ramp into a vivid brand-tinted surface that still
-   * follows light/dark mode exactly like a non-colorized scheme: a light brand
-   * tint in light mode, a dark brand shade in dark mode. The shades are
+   * Colorize turns the neutral ramp into a vivid brand-tinted surface that
+   * still follows light/dark mode exactly like a non-colorized scheme: a light
+   * brand tint in light mode, a dark brand shade in dark mode. The shades are
    * pre-reversed for dark schemes, so each source shade's lightness already
    * encodes the mode — we keep that lightness (compressed away from pure
    * white/black so every shade still reads as the brand) and paint it with the
@@ -581,7 +581,7 @@ final class Pallet extends ConfigEntityBase implements PalletInterface {
    * Colorize normally paints the whole ramp with shade 500's hue and
    * saturation. That works for a brand pallet, whose saturation is flat across
    * the ramp, but misreads a pallet designed as a neutral with a saturated
-   * dark end: base's light shades sit near 10% saturation while its 500 sits
+   * dark end: neutral's light shades sit near 10% saturation while its 500 sits
    * at 38%, so anchoring to 500 turns a near-gray surface into a visible tint.
    *
    * The curve records each configured shade as a (lightness, hue, saturation)

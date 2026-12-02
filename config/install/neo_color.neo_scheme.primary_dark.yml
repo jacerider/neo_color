@@ -8,7 +8,7 @@ id: primary_dark
 label: 'Primary Dark'
 dark: true
 colorize: false
-base: base
+neutral: neutral
 primary: primary
 secondary: primary
 accent: secondary

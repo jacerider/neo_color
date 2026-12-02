@@ -51,7 +51,7 @@ use Drupal\neo_color\Shade;
  *     "colorize",
  *     "colorize_offset",
  *     "colorize_natural",
- *     "base",
+ *     "neutral",
  *     "primary",
  *     "secondary",
  *     "accent",
@@ -99,13 +99,13 @@ final class Scheme extends ConfigEntityBase implements SchemeInterface {
   protected $colorize_offset = 100;
 
   /**
-   * Whether the colorized surface follows the base pallet's own saturation.
+   * Whether the colorized surface follows the neutral pallet's own saturation.
    *
-   * Colorize normally paints the whole base ramp with shade 500's hue and
+   * Colorize normally paints the whole neutral ramp with shade 500's hue and
    * saturation, floored at 45% so the surface still reads as the brand. That
    * is right for a brand pallet, whose saturation is flat across the ramp, but
    * it overrides a pallet authored as a neutral with a saturated dark end —
-   * base's light shades sit near 10% saturation against a 38% 500, so the
+   * neutral's light shades sit near 10% saturation against a 38% 500, so the
    * anchor turns an intended near-gray surface into a visible tint.
    *
    * TRUE samples each shade's hue and saturation from the pallet's own
@@ -119,9 +119,9 @@ final class Scheme extends ConfigEntityBase implements SchemeInterface {
   protected $colorize_natural = FALSE;
 
   /**
-   * The base pallet.
+   * The neutral pallet.
    */
-  protected string $base = 'base';
+  protected string $neutral = 'neutral';
 
   /**
    * The primary pallet.
@@ -178,8 +178,8 @@ final class Scheme extends ConfigEntityBase implements SchemeInterface {
   /**
    * {@inheritdoc}
    */
-  public function getBase():string {
-    return $this->base;
+  public function getNeutral():string {
+    return $this->neutral;
   }
 
   /**
@@ -226,13 +226,13 @@ final class Scheme extends ConfigEntityBase implements SchemeInterface {
     $natural = (bool) $this->get('colorize_natural');
     $slotShades = [];
     foreach ($pallets as $id => $pallet) {
-      $isBase = $id === 'base';
-      $swap = !$isBase && $isColor && $pallets['base']->id() === $pallet->id();
+      $isNeutral = $id === 'neutral';
+      $swap = !$isNeutral && $isColor && $pallets['neutral']->id() === $pallet->id();
       $palletCss = $pallet->getCssData($id, $isDark, $isColor, $swap, $offset, $natural);
       foreach ($palletCss as $key => $value) {
         $css[$key] = $value;
       }
-      $slotShades[$id] = $pallet->getTransformedShades($isDark, $isColor && $isBase, $offset, $natural);
+      $slotShades[$id] = $pallet->getTransformedShades($isDark, $isColor && $isNeutral, $offset, $natural);
     }
     // Buttons always pick by contrast against the surface (non-tonal). The
     // colorized surface now follows the mode (light/dark) like a normal scheme,
@@ -257,19 +257,20 @@ final class Scheme extends ConfigEntityBase implements SchemeInterface {
    * schemes the 500 midpoint never moves, and in colorized schemes the slot
    * color can be tonally identical to the surface itself. Instead, pick the
    * shade nearest 500 that clears a 4:1 contrast ratio against the scheme's
-   * surfaces (base-0 and base-100) — keeping the hue while guaranteeing that
-   * solid buttons stand off the surface and outline/text buttons stay
+   * surfaces (neutral-0 and neutral-100) — keeping the hue while guaranteeing
+   * that solid buttons stand off the surface and outline/text buttons stay
    * legible. Schemes that want a role's exact brand color opt out per role
    * via the {role}_contrast flags rather than a looser global target.
    *
    * @param array $slotShades
-   *   Transformed shade ramps keyed by slot (base, primary, secondary, accent).
+   *   Transformed shade ramps keyed by slot (neutral, primary, secondary,
+   *   accent).
    * @param \Drupal\neo_color\PalletInterface[] $pallets
    *   The slot pallets, used for their content color candidates.
    * @param bool $tonal
    *   TRUE for colorized schemes: buttons follow the scheme's tone (dark
    *   buttons on dark schemes, light on light) instead of opposing it, so
-   *   sibling schemes read predictably. The base slot is exempt — its scaled
+   *   sibling schemes read predictably. The neutral slot is exempt — its scaled
    *   ramp's far end already matches the scheme tone, so the default walk is
    *   tonal for it by construction.
    * @param array $contrast
@@ -284,32 +285,33 @@ final class Scheme extends ConfigEntityBase implements SchemeInterface {
    */
   public static function buildButtonCssVars(array $slotShades, array $pallets, bool $tonal = FALSE, array $contrast = []): array {
     $css = [];
-    if (!isset($slotShades['base'])) {
+    if (!isset($slotShades['neutral'])) {
       return $css;
     }
     $surfaces = [
-      $slotShades['base'][0]->getHex(),
-      $slotShades['base'][100]->getHex(),
+      $slotShades['neutral'][0]->getHex(),
+      $slotShades['neutral'][100]->getHex(),
     ];
     foreach ($slotShades as $slot => $shades) {
       // A pinned slot (auto-contrast off) passes a 0.0 target: the walk
       // accepts 500 immediately while the hover step still runs, so hover
       // feedback survives pinning.
       $target = ($contrast[$slot] ?? TRUE) ? self::BUTTON_CONTRAST_TARGET : 0.0;
-      [$pick, $hover] = static::pickButtonShades($shades, $surfaces, $tonal && $slot !== 'base', $target);
+      [$pick, $hover] = static::pickButtonShades($shades, $surfaces, $tonal && $slot !== 'neutral', $target);
       $lightHex = $pallets[$slot]->getContentLightHex();
       $darkHex = $pallets[$slot]->getContentDarkHex();
-      $prefix = $slot === 'base' ? '--btn' : "--btn-$slot";
+      $prefix = $slot === 'neutral' ? '--btn' : "--btn-$slot";
       $css["$prefix-bg-color"] = $pick->getHex();
       $css["$prefix-content-color"] = Shade::pickContent($pick->getHex(), $lightHex, $darkHex)['hex'];
       $css["$prefix-bg-color-hover"] = $hover->getHex();
       $css["$prefix-content-color-hover"] = Shade::pickContent($hover->getHex(), $lightHex, $darkHex)['hex'];
-      if ($slot === 'base') {
+      if ($slot === 'neutral') {
         // The plain outline/text buttons use the picked color as *text*, which
-        // needs a stronger (4.5:1) ratio than a button background. The base-0
-        // content already follows the scheme's dark setting, so it serves as
-        // the direction-consistent fallback when the ramp can't deliver.
-        $preferredHex = $slotShades['base'][0]->getContentHex();
+        // needs a stronger (4.5:1) ratio than a button background. The
+        // neutral-0 content already follows the scheme's dark setting, so it
+        // serves as the direction-consistent fallback when the ramp can't
+        // deliver.
+        $preferredHex = $slotShades['neutral'][0]->getContentHex();
         $css['--btn-line-color'] = static::pickLineColor($shades, $surfaces, $lightHex, $darkHex, $preferredHex, $tonal);
       }
     }
@@ -318,14 +320,14 @@ final class Scheme extends ConfigEntityBase implements SchemeInterface {
     // legible when a scheme is wrapped around them. These default to the role's
     // 500 brand shade; on schemes where 500 has little or no contrast against
     // the surface — colorized schemes at a low offset, or any scheme mapping a
-    // role to the same pallet as base — that shade *is* the surface, so
+    // role to the same pallet as neutral — that shade *is* the surface, so
     // text-primary turns invisible and bg-primary vanishes into the background.
     // Walk to the nearest-to-500 shade that clears text-grade contrast (4.5:1,
     // the strictest use, so both text and fill stay legible) and move its
     // content pair with it so bg-{role} + text-{role}-content keeps working. In
     // ordinary schemes 500 already clears the target, so the token is left
-    // unchanged. Base is intentionally excluded: bg-base is a subtle surface
-    // step, not a contrast element, and text-base is a font size, not a color.
+    // unchanged. Neutral is intentionally excluded: bg-neutral is a subtle
+    // surface step, not a contrast element.
     // A scheme can opt a role out via its {role}_contrast flag, pinning the
     // pair to the raw 500 — a designer decision made against the scheme
     // form's live preview.
@@ -371,13 +373,13 @@ final class Scheme extends ConfigEntityBase implements SchemeInterface {
    * least visible, then any ramp shade, and finally whichever content color
    * reads best.
    *
-   * Tonal (colorized): walks the base ramp upward — its far end matches the
+   * Tonal (colorized): walks the neutral ramp upward — its far end matches the
    * scheme tone by construction — accepting the first shade clearing 4.5:1 or
    * the best upward shade that is at least visible, so the line color stays
    * in the same tonal family as the scheme's buttons.
    *
    * @param \Drupal\neo_color\Shade[] $shades
-   *   The base shade ramp, keyed by integer shade id.
+   *   The neutral shade ramp, keyed by integer shade id.
    * @param string[] $surfaces
    *   The surface hex colors to contrast against.
    * @param string $lightHex
@@ -436,8 +438,8 @@ final class Scheme extends ConfigEntityBase implements SchemeInterface {
         return $hex;
       }
     }
-    // Guard against the primary surface (base-0) only — at low colorize
-    // offsets base-100 sits between the surface and the far end, and the
+    // Guard against the primary surface (neutral-0) only — at low colorize
+    // offsets neutral-100 sits between the surface and the far end, and the
     // minimum over both would crush the mode-correct ink and flip the line
     // color against the mode per brand color.
     if (Shade::contrastRatio($preferredHex, $surfaces[0]) >= 2.0) {
@@ -512,8 +514,8 @@ final class Scheme extends ConfigEntityBase implements SchemeInterface {
     if ($pickId === NULL && Shade::contrastRatio($shades[$bestId]->getHex(), $surfaces[0]) >= 2.0) {
       // Mirror the text-default guard: stay in the mode's direction whenever
       // the result is visible, even if it falls short of the target. The
-      // guard is measured against the primary surface (base-0) only: at low
-      // colorize offsets base-100 sits between the surface and the far end,
+      // guard is measured against the primary surface (neutral-0) only: at low
+      // colorize offsets neutral-100 sits between the surface and the far end,
       // and judging by the minimum over both would crush the mode-correct
       // side and flip buttons/links against the mode per brand color.
       $pickId = $bestId;

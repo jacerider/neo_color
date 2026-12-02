@@ -1,0 +1,25 @@
+<?php
+
+/**
+ * @file
+ * Install, update and uninstall functions for the Neo Color module.
+ */
+
+declare(strict_types=1);
+
+use Drupal\neo_color\NeutralRename;
+
+/**
+ * Rename the `base` palette and scheme role to `neutral`.
+ *
+ * `text-base` was the base color, not Tailwind's 1rem font size. Run
+ * `drush neo:color:migrate-neutral` over themes and modules and rebuild the
+ * assets after this update.
+ */
+function neo_color_update_20001(): string {
+  $rename = new NeutralRename(
+    \Drupal::configFactory(),
+    \Drupal::entityTypeManager(),
+  );
+  return implode(' ', $rename->run());
+}
