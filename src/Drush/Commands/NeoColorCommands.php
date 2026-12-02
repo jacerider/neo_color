@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\neo_color\Drush\Commands;
 
+use Consolidation\AnnotatedCommand\CommandResult;
 use Consolidation\OutputFormatters\StructuredData\PropertyList;
 use Consolidation\OutputFormatters\StructuredData\RowsOfFields;
 use Drupal\neo_color\Element\Scheme;
@@ -289,10 +290,17 @@ final class NeoColorCommands extends DrushCommands {
    * `text-base` rewritten to the color it renders today, which may have
    * meant the 1rem size; "kept" is a bare `text-base` left as the size;
    * "manual" is never written and needs a person.
+   *
+   * With --check it writes nothing, lists only what neo_color 2.0 no longer
+   * generates (`base` utilities and variables, stored `base-*` values,
+   * `form-item-base`, generated files still holding them) and exits 1 when
+   * there is any, for CI. Bare `text-base` is not counted: in 2.0 it is
+   * Tailwind's 1rem size.
    */
   #[CLI\Command(name: 'neo:color:migrate-neutral', aliases: ['neoc-neutral'])]
   #[CLI\Argument(name: 'paths', description: 'Directories or files. Defaults to the site\'s themes and custom modules.')]
   #[CLI\Option(name: 'write', description: 'Write the changes. Without it, only report them.')]
+  #[CLI\Option(name: 'check', description: 'Write nothing, list only leftover `base` colors, and exit 1 when there are any (for CI).')]
   #[CLI\FieldLabels(labels: [
     'status' => 'Status',
     'file' => 'File',
@@ -306,7 +314,11 @@ final class NeoColorCommands extends DrushCommands {
   #[CLI\Usage(name: 'drush neo:color:migrate-neutral --write', description: 'Rewrite the site\'s themes and custom modules.')]
   #[CLI\Usage(name: 'drush neo:color:migrate-neutral web/themes/contrib/neo_theme --write', description: 'Migrate one package.')]
   #[CLI\Usage(name: 'drush neo:color:migrate-neutral --filter=manual', description: 'Only what needs a person.')]
-  public function migrateNeutral(array $paths, array $options = ['format' => 'table', 'write' => FALSE]): RowsOfFields {
+  #[CLI\Usage(name: 'drush neo:color:migrate-neutral --check', description: 'Fail when any `base` color is left (CI).')]
+  public function migrateNeutral(
+    array $paths,
+    array $options = ['format' => 'table', 'write' => FALSE, 'check' => FALSE],
+  ): CommandResult {
     $site = !$paths;
     if ($site) {
       $paths = $this->neutralCodemod->defaultPaths();
@@ -315,7 +327,8 @@ final class NeoColorCommands extends DrushCommands {
       $paths = array_map([$this, 'resolvePath'], $paths);
     }
 
-    $write = (bool) $options['write'];
+    $check = (bool) $options['check'];
+    $write = (bool) $options['write'] && !$check;
     $result = $this->neutralCodemod->migrateFiles($paths, $write);
     $rows = $result['rows'];
     if ($site) {
@@ -343,10 +356,25 @@ final class NeoColorCommands extends DrushCommands {
       '@kept' => $counts[NeutralClassRewriter::KEPT],
       '@manual' => $counts[NeutralClassRewriter::MANUAL],
     ]));
+    if ($check) {
+      $leftovers = array_values(array_filter(
+        $rows,
+        static fn (array $row): bool => !empty($row['leftover']),
+      ));
+      if ($leftovers) {
+        $this->logger()->error(dt('@count leftover `base` color(s). Run drush neo:color:migrate-neutral --write, then rebuild.', [
+          '@count' => count($leftovers),
+        ]));
+      }
+      else {
+        $this->logger()->success(dt('No `base` colors left.'));
+      }
+      return CommandResult::dataWithExitCode(new RowsOfFields($leftovers), $leftovers ? 1 : 0);
+    }
     if (!$write && $result['files']) {
       $this->logger()->notice(dt('Dry run: nothing was written. Add --write to apply.'));
     }
-    return new RowsOfFields($rows);
+    return CommandResult::data(new RowsOfFields($rows));
   }
 
   /**

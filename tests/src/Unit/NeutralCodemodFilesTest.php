@@ -50,6 +50,8 @@ final class NeutralCodemodFilesTest extends UnitTestCase {
       'web/themes/contrib/neo_theme/c.twig' => '<p class="bg-base-100">',
       'web/modules/custom/m/m.module' => "'bg-base-0'",
       'web/modules/custom/m/README.md' => 'Use `bg-base-0` for the page.',
+      'web/modules/custom/m/CHANGELOG.md' => 'Pages used `bg-base-0`.',
+      'web/modules/custom/m/docs/adr/0001-x.md' => 'We chose `bg-base-0`.',
     ];
     foreach ($files as $path => $contents) {
       $file = $this->project . '/' . $path;

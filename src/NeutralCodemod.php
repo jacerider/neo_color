@@ -162,6 +162,7 @@ final class NeutralCodemod {
             'line' => 1,
             'change' => count($result['rows']) . ' `base` token(s)',
             'note' => 'Generated file: rebuild it once its source is migrated.',
+            'leftover' => TRUE,
           ];
         }
         continue;
@@ -263,7 +264,19 @@ final class NeutralCodemod {
     $name = basename($file);
     $extension = strtolower(pathinfo($name, PATHINFO_EXTENSION));
     return in_array($extension, self::EXTENSIONS, TRUE)
-      && !str_contains($name, '.min.');
+      && !str_contains($name, '.min.')
+      && !$this->isHistory($file);
+  }
+
+  /**
+   * Whether a file records history, which keeps the names it was written in.
+   *
+   * A changelog entry or an architecture decision record describes what was
+   * true when it was written; rewriting it to `neutral` would falsify it.
+   */
+  private function isHistory(string $file): bool {
+    return (bool) preg_match('/^changelog/i', basename($file))
+      || str_contains($file, DIRECTORY_SEPARATOR . 'adr' . DIRECTORY_SEPARATOR);
   }
 
   /**
@@ -306,6 +319,7 @@ final class NeutralCodemod {
       'line' => $path,
       'change' => implode(' ', array_unique($tokens)),
       'note' => $note,
+      'leftover' => TRUE,
     ];
   }
 

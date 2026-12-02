@@ -383,6 +383,29 @@ final class NeutralClassRewriterTest extends UnitTestCase {
   }
 
   /**
+   * A known name that only looks like a `base` color is not reported.
+   */
+  public function testKnownNonColorNames(): void {
+    $css = ".btn-text { @apply btn-base-text; }\n.x { @apply btn-base-texture; }";
+    $rows = $this->rewriter->rewrite($css, 'css')['rows'];
+    $this->assertCount(1, $rows, 'btn-base-text is skipped; a lookalike is not.');
+    $this->assertSame(2, $rows[0]['line']);
+  }
+
+  /**
+   * Rows say which are leftovers 2.0 no longer generates.
+   */
+  public function testLeftoverFlag(): void {
+    $source = "<p class=\"bg-base-100 flex text-base\">{{ 'bg-' ~ role }}";
+    $rows = $this->rewriter->rewrite($source, 'twig')['rows'];
+    $flags = array_combine(array_column($rows, 'change'), array_column($rows, 'leftover'));
+    $this->assertTrue($flags['bg-base-100 → bg-neutral-100']);
+    $this->assertFalse($flags['text-base → text-neutral'], 'Bare text-base is valid in 2.0.');
+    $this->assertCount(3, $rows);
+    $this->assertFalse($rows[2]['leftover'], 'A code heuristic is not a leftover.');
+  }
+
+  /**
    * A literal `'base'` is only worth reporting in code about colors.
    */
   public function testLiteralBaseOnlyInColorCode(): void {
@@ -433,8 +456,9 @@ final class NeutralClassRewriterTest extends UnitTestCase {
    */
   public function testFind(): void {
     $this->assertSame(
-      ['bg-base-100', 'text-base', '--color-base-500'],
+      ['bg-base-100', '--color-base-500'],
       $this->rewriter->find('p-4 bg-base-100 text-base var(--color-base-500)'),
+      'Bare text-base is the 1rem size in 2.0, not a leftover.',
     );
     $this->assertSame(['base-900'], $this->rewriter->find('base-900'));
     $this->assertSame([], $this->rewriter->find('a text-based base-line'));

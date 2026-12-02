@@ -108,6 +108,13 @@ final class NeutralClassRewriter {
   private const FORM_ITEM = '/(?<![A-Za-z0-9_])form-item-base(?![A-Za-z0-9_])/';
 
   /**
+   * Names that look like a `base` color utility but are not one.
+   *
+   * `btn-base-text` is neo_base's shared base for the text button styles.
+   */
+  private const NOT_COLORS = ['btn-base-text'];
+
+  /**
    * A shade id.
    */
   private const SHADE = '(?:0|50|[1-9]00|950)';
@@ -186,9 +193,12 @@ final class NeutralClassRewriter {
    * @param string $extension
    *   The file's extension, without the dot.
    *
-   * @return array{contents: string, rows: list<array{status: string, line: int, change: string, note: string}>}
+   * @return array{contents: string, rows: list<array{status: string, line: int, change: string, note: string, leftover: bool}>}
    *   The rewritten contents, and one row per change made, kept or reported,
-   *   in file order.
+   *   in file order. `leftover` marks what neo_color 2.0 no longer generates
+   *   (a `base` utility, variable or stored value); it is FALSE for bare
+   *   `text-base`, which 2.0 makes Tailwind's 1rem size, and for the code
+   *   heuristics, which are only worth a look.
    */
   public function rewrite(string $source, string $extension): array {
     $edits = [];
@@ -208,15 +218,15 @@ final class NeutralClassRewriter {
       if ($match[1][0] === 'text' && $match[2][0] === '' && $after !== '/') {
         [$status, $note] = $this->judgeTextBase($source, $offset);
         if ($status === self::KEPT) {
-          $rows[$offset][] = [$status, 'text-base kept', $note];
+          $rows[$offset][] = [$status, 'text-base kept', $note, FALSE];
           continue;
         }
         $edits[$offset] = [strlen($token), $new];
-        $rows[$offset][] = [$status, $change, $note];
+        $rows[$offset][] = [$status, $change, $note, FALSE];
         continue;
       }
       $edits[$offset] = [strlen($token), $new];
-      $rows[$offset][] = [self::CHANGED, $change, 'Palette utility.'];
+      $rows[$offset][] = [self::CHANGED, $change, 'Palette utility.', TRUE];
     }
 
     preg_match_all('/--color-base(?!\w)/', $source, $matches, PREG_OFFSET_CAPTURE);
@@ -226,6 +236,7 @@ final class NeutralClassRewriter {
         self::CHANGED,
         "$token → --color-neutral",
         'CSS variable.',
+        TRUE,
       ];
     }
 
@@ -240,6 +251,7 @@ final class NeutralClassRewriter {
         self::CHANGED,
         'form-item-base → form-item-neutral',
         'neo_base form field color.',
+        TRUE,
       ];
     }
 
@@ -257,17 +269,19 @@ final class NeutralClassRewriter {
           self::CHANGED,
           "$value → neutral-{$match[2][0]}",
           'Stored color value.',
+          TRUE,
         ];
       }
     }
 
     preg_match_all($this->loose, $source, $matches, PREG_OFFSET_CAPTURE);
     foreach ($matches[0] as [, $offset]) {
-      if (!isset($recognized[$offset])) {
+      if (!isset($recognized[$offset]) && !$this->isNotColor($source, $offset)) {
         $rows[$offset][] = [
           self::MANUAL,
           $this->line($source, $offset),
           'A `base` utility the codemod does not recognize.',
+          TRUE,
         ];
       }
     }
@@ -278,6 +292,7 @@ final class NeutralClassRewriter {
         self::MANUAL,
         $this->line($source, $offset),
         'Color class assembled in code: make sure the value cannot be `base`.',
+        FALSE,
       ];
     }
 
@@ -291,6 +306,7 @@ final class NeutralClassRewriter {
           self::MANUAL,
           $this->line($source, $offset),
           'Literal `base`: may name the palette or the scheme role.',
+          FALSE,
         ];
       }
     }
@@ -305,12 +321,13 @@ final class NeutralClassRewriter {
     $list = [];
     foreach ($rows as $offset => $entries) {
       $line = substr_count($source, "\n", 0, $offset) + 1;
-      foreach ($entries as [$status, $change, $note]) {
+      foreach ($entries as [$status, $change, $note, $leftover]) {
         $list[] = [
           'status' => $status,
           'line' => $line,
           'change' => $change,
           'note' => $note,
+          'leftover' => $leftover,
         ];
       }
     }
@@ -329,7 +346,8 @@ final class NeutralClassRewriter {
   public function find(string $value): array {
     $found = [];
     if (preg_match_all($this->utility, $value, $matches)) {
-      $found = $matches[0];
+      // Bare `text-base` is Tailwind's 1rem in 2.0, not a leftover.
+      $found = array_values(array_diff($matches[0], ['text-base']));
     }
     if (preg_match_all('/--color-base(?!\w)[\w-]*/', $value, $matches)) {
       $found = array_merge($found, $matches[0]);
@@ -666,6 +684,19 @@ final class NeutralClassRewriter {
       }
     }
     return $tokens;
+  }
+
+  /**
+   * Whether the token at an offset is a known name that is not a color.
+   */
+  private function isNotColor(string $source, int $offset): bool {
+    foreach (self::NOT_COLORS as $name) {
+      if (substr($source, $offset, strlen($name)) === $name
+        && !preg_match('/[\w-]/', $source[$offset + strlen($name)] ?? '')) {
+        return TRUE;
+      }
+    }
+    return FALSE;
   }
 
   /**
