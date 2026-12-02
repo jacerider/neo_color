@@ -37,6 +37,41 @@ and bare `text-base` is Tailwind's 1rem again.
   undecided ones become the color they render today and are listed as `review`. Class names
   assembled in code, unrecognized `base-` tokens, literal `'base'` near color code and generated
   files are listed as `manual` and never written. Rows filter by status: `--filter=review`.
+  Changelogs and architecture decision records are never touched: they keep the names they were
+  written with.
+- **`drush neo:color:migrate-neutral --check`** writes nothing, lists only what 2.0 no longer
+  generates (`base` utilities and variables, stored `base-*` values, `form-item-base`, generated
+  files still holding them) and exits 1 when there is any, for CI. Bare `text-base` is not
+  counted: it is the 1rem size now.
+- **`drush neo:alchemist:validate`** warns on a component that still uses a `base` color, with
+  each replacement, file and line, while neo_alchemist is enabled.
+
+### Upgrading from 1.x (together with neo_alchemist 3.0)
+
+neo_color 2.0 ships with neo_alchemist 3.0 and the migrated neo_* packages (neo, neo_theme,
+neo_build, neo_commerce, neo_icon, neo_loader, neo_modal, neo_search, neo_seo, neo_toolbar,
+neo_tooltip), which require `jacerider/neo_color: ^2`. One upgrade window covers both releases:
+
+1. **Snapshot first** (`ddev snapshot`) and record the pages you will compare: the home page, a
+   page per content type, a form, an admin page and the Alchemist editor.
+2. **Update the packages together**: `composer update 'jacerider/neo*' -W`.
+3. **`drush updatedb`.** `neo_color_update_20001` moves the config. If it stops because the site
+   uses the old `neutral` palette, rename or disable that palette first (see above).
+4. **Migrate the source:** `drush neo:color:migrate-neutral` (dry run), read the `review` rows
+   (a bare `text-base` that may have meant 1rem: keep it as `text-base` if so) and the `manual`
+   ones, then `--write`. Fix what it reports in exported config and component props by hand.
+   Sites that set `--form-item-base*` or use `form-item-base-*` / `btn-base` get those renamed
+   too.
+5. **Then neo_alchemist 3.0's migration:** `drush neo:alchemist:defaults`, `--styles` /
+   `--fix`, `drush neo:alchemist:validate --all` (its CHANGELOG, "Upgrading from 2.x").
+6. **Rebuild:** `npm run deploy` (or `drush neo:build front` and `drush neo:build back`), then
+   `drush cr`.
+7. **Compare** the recorded pages. Expect no difference beyond a bare `text-base` that meant
+   1rem now being 1rem; the coss pilot compared the computed styles of 55 pages and found none.
+8. **Check:** `drush neo:color:migrate-neutral --check` and `drush neo:alchemist:validate --all`
+   report nothing left.
+9. **Export and deploy:** `drush cex`, commit the config with the theme files and the rebuilt
+   assets. Production runs `drush updatedb` and imports the config as usual.
 
 ## Fixed role colors that no scheme re-scopes
 

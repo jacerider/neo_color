@@ -17,7 +17,7 @@ Two config entities feed one CSS-variable system:
 - **`neo_pallet`** — an 11-step brand ramp (shades `50 100 200 300 400 500 600
   700 800 900 950`). Each shade carries a color *and* a `content` color (the ink
   legible on it). Pallets are scheme-agnostic.
-- **`neo_scheme`** — maps the four **roles** (`base`, `primary`, `secondary`,
+- **`neo_scheme`** — maps the four **roles** (`neutral`, `primary`, `secondary`,
   `accent` — `SchemeInterface::PALLETS`) each to a pallet id, plus flags `dark`
   (bool), `colorize` (bool), `colorize_offset` (int 0–200, default 100),
   `colorize_natural` (bool, default FALSE), and a per-role `{role}_contrast`
@@ -26,13 +26,14 @@ Two config entities feed one CSS-variable system:
 
 A scheme emits a block of CSS custom properties scoped to `.scheme-{id}`. Wrapping
 markup in that class remaps every `--color-*` token, so plain Tailwind color
-utilities (`bg-base`, `text-primary`, `hover:text-secondary`) recolor to the
-scheme. `base` is the **surface** family; `primary/secondary/accent` are accents.
+utilities (`bg-neutral`, `text-primary`, `hover:text-secondary`) recolor to the
+scheme. `neutral` is the **surface** family; `primary/secondary/accent` are accents.
+(Before 2.0 the role and its palette were called `base`; see the gotcha below.)
 
 `dark` and `colorize` change how the ramp is transformed before emission:
 - **dark** → ramp is *pre-reversed* (shade 50 becomes the darkest), so "walk 500 →
   950" always means "increasing contrast away from the surface tone."
-- **colorize** → only the **base** ramp is re-tinted (`Pallet::scaleShades`) to the
+- **colorize** → only the **neutral** ramp is re-tinted (`Pallet::scaleShades`) to the
   brand hue, following the mode (light tint in light mode, dark shade in dark).
   `colorize_offset`: 0 = surface is the *exact* brand 500; 100 = full tint; 100–200
   = tint → pure white (light) / black (dark). Role slots (primary/secondary/accent)
@@ -53,7 +54,7 @@ scheme. `base` is the **surface** family; `primary/secondary/accent` are accents
 
 - `Entity/Pallet.php` — the ramp. `getShades()`, `getTransformedShades($dark,
   $scale, $colorizeOffset)` (the post-reverse/scale ramp everything picks from),
-  `scaleShades()` (colorized base tint), `getCssData()` (emits the raw `--color-*`
+  `scaleShades()` (colorized neutral tint), `getCssData()` (emits the raw `--color-*`
   vars), shadow anchoring (`getShadowAnchorHsl`/`getShadowRgb`),
   `getContentLightHex/DarkHex`.
 - `Entity/Scheme.php` — the token assembler. **`getCssData()`** is the entry point:
@@ -65,7 +66,7 @@ scheme. `base` is the **surface** family; `primary/secondary/accent` are accents
 - `EventSubscriber/NeoBuildEventSubscriber.php` (`onBuild`) — registers the Tailwind
   **theme colors** (via `addTailwindTheme` — a JS config, **not** `@theme` CSS; only
   white/black/current/inherit/transparent land in `@theme`), the gray/slate/zinc/
-  neutral/stone → base aliases, the `scheme`/`dark`/`color` **variants**, and the
+  stone → neutral aliases, the `scheme`/`dark`/`color` **variants**, and the
   `--tw-prose-*` overrides. Feeds the **build**.
 - `EventSubscriber/NeoBuildInlineEventSubscriber.php` (`onInlineBuild`) — injects the
   per-scheme `.scheme-{id}{…}` variable blocks at **runtime**, and re-pins the
@@ -86,20 +87,20 @@ Naming rules that trip everyone up:
 |---|---|---|
 | `--color-{role}-{shade}` | exact ramp shade | `--color-primary-500` (raw brand) |
 | `--color-{role}` (bare) | **shade 500** by convention | `bg-primary`, `text-accent` |
-| `--color-…-content` | **ink legible *on that color as a background*** | `--color-base-500-content` = ink for a `bg-base-500` box |
+| `--color-…-content` | **ink legible *on that color as a background*** | `--color-neutral-500-content` = ink for a `bg-neutral-500` box |
 | `--color-{role}-fixed-{shade}` | the role's **root** ramp, never re-scoped by a scheme or `.scheme--reset` | `text-accent-fixed-500` (brand gold over a photo) |
 
-The surface vs. the `base` family — the #1 confusion:
+The surface vs. the `neutral` family — the #1 confusion:
 
 | You want… | Use | Token | Notes |
 |---|---|---|---|
-| the scheme **surface** fill | `bg-default` | `--background-color-default` = `--color-base-0` | base-**0**, not base-500 |
-| **readable text on the surface** | `text-default` | `--text-color-default` = `--color-base-0-content` | auto-applied to unstyled text in a scheme |
-| a mid surface step | `bg-base` | `--color-base` = base-**500** | a distinct tone, *not* the surface |
+| the scheme **surface** fill | `bg-default` | `--background-color-default` = `--color-neutral-0` | neutral-**0**, not neutral-500 |
+| **readable text on the surface** | `text-default` | `--text-color-default` = `--color-neutral-0-content` | auto-applied to unstyled text in a scheme |
+| a mid surface step | `bg-neutral` | `--color-neutral` = neutral-**500** | a distinct tone, *not* the surface |
 
-So `text-base-content` = `base-500-content` (ink for base-**500**), which is *not*
-the surface ink and reads only by coincidence on dark surfaces — for "readable text
-on the surface" use `text-default`. `text-base-0-content` renders identically to
+So `text-neutral-content` = `neutral-500-content` (ink for neutral-**500**), which is
+*not* the surface ink and reads only by coincidence on dark surfaces — for "readable
+text on the surface" use `text-default`. `text-neutral-0-content` renders identically to
 `text-default` today; prefer `text-default` (it's the semantic token the scheme
 auto-applies and the intended override point).
 
@@ -115,8 +116,8 @@ surface so they never collide with it):
 | `--link-color` / `--link-color-hover` | link ink + its hover step | 4.5:1 |
 | `--color-shadow-{shade}` | brand-tinted, always-darker-than-surface shadow ramp | — |
 
-Key rule: **`base` is excluded** from the bare-token contrast pick (bg-base is a
-surface step, not a contrast element; `text-base` is a font size, not a color).
+Key rule: **`neutral` is excluded** from the bare-token contrast pick (`bg-neutral` is
+a surface step, not a contrast element).
 Numbered shades (`--color-primary-500`) are never contrast-picked — only the bare
 token, its `-content`, and its `-hover` pair move. They are still scheme-scoped,
 though: a scheme can assign a role a different palette (coss's dark scheme makes
@@ -144,14 +145,14 @@ scheme scope, mirroring neo_base's bare-`a` rule).
 which is how auto-contrast-off slots are implemented) returns `[$pick, $hover]`:
 - Walks the *preferred side* from 500 away from the surface tone (dark-reversed
   ramps make this "toward higher shade ids"). Accepts the first shade ≥ target.
-- Fallbacks in order: best shade that is ≥ 2.0 **against base-0 only** (the guard is
-  base-0, *not* min(base-0, base-100) — at low colorize offsets base-100 sits
-  between surface and far end and would crush the mode-correct side); then the other
-  side; then the ramp argmax.
+- Fallbacks in order: best shade that is ≥ 2.0 **against neutral-0 only** (the guard
+  is neutral-0, *not* min(neutral-0, neutral-100) — at low colorize offsets
+  neutral-100 sits between surface and far end and would crush the mode-correct
+  side); then the other side; then the ramp argmax.
 - Hover = walk onward until ≥ 1.2:1 delta from the pick; flip direction at ramp ends.
 
 `pickLineColor(...)` is the 4.5:1 text-grade pick for outline/text buttons.
-`$surfaces` is always `[base-0, base-100]`. All ratios go through
+`$surfaces` is always `[neutral-0, neutral-100]`. All ratios go through
 `Shade::contrastRatio()`; ink choices through `Shade::pickContent()`.
 
 ## Where to add X
@@ -179,7 +180,7 @@ The fastest way to reason about a scheme is to dump what it emits:
 $s = \Drupal::entityTypeManager()->getStorage('neo_scheme')->load('secondary_solid');
 $d = $s->getCssData();                    // every emitted --color-* / --btn-* / --link-*
 // contrast helper (or use \Drupal\neo_color\Shade::contrastRatio on hexes):
-// ratio of --color-primary vs the surface --color-base-0, etc.
+// ratio of --color-primary vs the surface --color-neutral-0, etc.
 ```
 `drush php:script ./_audit.php` then `rm` it. This is how you verify a pick change
 across *all* schemes (loop `loadByProperties(['status'=>1])`) before rebuilding.
@@ -198,18 +199,29 @@ under `vars`). The script is still the tool for *contrast math* and cross-scheme
     (scheme editor/preview) render in the **back** theme — forgetting `back` leaves
     stale color there.
 - **Colors aren't in `@theme`.** `text-primary`/`bg-primary` come from the JS color
-  config (`addTailwindTheme`), so grepping the built CSS `@theme` for `--color-base`
+  config (`addTailwindTheme`), so grepping the built CSS `@theme` for `--color-neutral`
   finds nothing — and utilities are emitted **on demand** (only if the class appears
   literally in scanned source). A JS-injected test class won't generate; verify by
   reading the CSS *variables* instead.
 - **A palette's machine name is a Tailwind color name.** It becomes `text-<id>`,
   `bg-<id>`, `border-<id>`, `shadow-<id>`…, so a name Tailwind already uses collides and
-  one meaning silently loses. The locked `base` palette is the standing case: on a Neo
-  site `text-base` is the base color (the 500 shade), never the 1rem font size; write
-  `text-[1rem]` for the size and `text-base-500` for the color. New palettes are refused
-  such names (`PalletNameClash::find()`, checked in `PalletForm::validateForm()`; existing
-  ones are not re-checked). Renaming `base` was weighed and deferred: it is also a scheme
-  role and appears ~600 times per site.
+  one meaning silently loses. Until 2.0 the locked palette and role were called `base`,
+  which made `text-base` the base color and took Tailwind's 1rem size away. 2.0 renamed
+  them `neutral` (clean break, no aliases): `text-base` is the 1rem size again, and
+  `base-*` utilities generate nothing. New palettes are refused such names, `base`
+  included (`PalletNameClash::find()`, checked in `PalletForm::validateForm()`;
+  existing ones are not re-checked).
+- **Migrating a site or package from `base`:** `neo_color_update_20001` moves the
+  config (palette, scheme roles, content palettes, stored color values incl. the rgb
+  format). `drush neo:color:migrate-neutral [path ...]` moves source (`NeutralCodemod`
+  walks files, `NeutralClassRewriter` does the string work): dry run by default,
+  `--write` to apply, `--check` to fail CI on leftovers. It also renames neo_base's
+  `form-item-base` family to `form-item-neutral`. Bare `text-base` is judged by its
+  class list (a size beside it → it was the color, `text-neutral`; a color beside it →
+  kept as 1rem; undecided → `text-neutral` and listed as `review`).
+  `drush neo:alchemist:validate` warns on leftovers per component
+  (`Alchemist/NeutralComponentLinter`, registered by `NeoColorServiceProvider` only
+  while neo_alchemist is enabled).
 - This skill's source is `neo_color/install/skills/neo-color-dev/SKILL.md`; the
   active copy is `.claude/skills/neo-color-dev/SKILL.md` (aggregated by
   `drush neo:build:install`). Edit the source, keep the two identical.
