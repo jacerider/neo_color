@@ -22,8 +22,9 @@ use Drupal\Core\Utility\UpdateException;
  * - every scheme's `base` role becomes `neutral`, and a role pointing at the
  *   `base` palette points at `neutral`;
  * - a palette whose content color comes from `base` takes it from `neutral`;
- * - a stored color element value (`base-900`) anywhere in config becomes
- *   `neutral-900`.
+ * - a stored color element value anywhere in config moves over: `base-900`
+ *   becomes `neutral-900`, `base-content` `neutral-content`, and the rgb
+ *   format's `rgb(var(--color-base-900))` reads `--color-neutral-900`.
  *
  * Templates and CSS are not touched: `drush neo:color:migrate-neutral` does
  * those, and the site's assets must be rebuilt afterwards.
@@ -31,9 +32,9 @@ use Drupal\Core\Utility\UpdateException;
 final class NeutralRename {
 
   /**
-   * A color element value naming a base shade: `base-900`, `base-0-content`.
+   * A color element value naming a base color: `base-900`, `base-content`.
    */
-  private const SHADE_VALUE = '/^base-(0|50|[1-9]00|950)(-content)?$/';
+  private const SHADE_VALUE = '/^base-((0|50|[1-9]00|950)(-content)?|content|hover(-content)?)$/';
 
   public function __construct(
     private readonly ConfigFactoryInterface $configFactory,
@@ -164,9 +165,11 @@ final class NeutralRename {
   }
 
   /**
-   * Rewrites stored color element values (`base-900`) in any config.
+   * Rewrites stored color values in any config.
    *
-   * Only exact shade values match, so unrelated strings that merely start
+   * A color element stores `base-900`, or with its rgb/rgba format
+   * `rgb(var(--color-base-900))`. Only an exact color value or a
+   * `--color-base` variable matches, so unrelated strings that merely start
    * with "base-" are left alone.
    *
    * @return string[]
@@ -179,9 +182,19 @@ final class NeutralRename {
       $data = $config->getRawData();
       $count = 0;
       array_walk_recursive($data, function (&$value) use (&$count) {
-        if (is_string($value) && preg_match(self::SHADE_VALUE, $value)) {
+        if (!is_string($value)) {
+          return;
+        }
+        if (preg_match(self::SHADE_VALUE, $value)) {
           $value = 'neutral' . substr($value, 4);
           $count++;
+        }
+        elseif (str_contains($value, '--color-base')) {
+          $renamed = preg_replace('/--color-base(?!\w)/', '--color-neutral', $value);
+          if ($renamed !== $value) {
+            $value = $renamed;
+            $count++;
+          }
         }
       });
       if ($count) {

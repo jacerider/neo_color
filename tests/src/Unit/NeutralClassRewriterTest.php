@@ -304,10 +304,12 @@ final class NeutralClassRewriterTest extends UnitTestCase {
    */
   public function testShadeValues(): void {
     $yaml = "color: base-900\nink: 'base-0-content'\nlist:\n  - base-50\n"
-      . "size: base-1000\nclass: base-line\n";
+      . "size: base-1000\nclass: base-line\nbare: base-content\n"
+      . "hover: 'base-hover-content'\n";
     $this->assertSame(
       "color: neutral-900\nink: 'neutral-0-content'\nlist:\n  - neutral-50\n"
-      . "size: base-1000\nclass: base-line\n",
+      . "size: base-1000\nclass: base-line\nbare: neutral-content\n"
+      . "hover: 'neutral-hover-content'\n",
       $this->rewriter->rewrite($yaml, 'yml')['contents'],
     );
 

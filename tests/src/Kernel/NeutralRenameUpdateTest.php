@@ -52,7 +52,14 @@ final class NeutralRenameUpdateTest extends KernelTestBase {
     ]);
     $this->config('neo_loader.settings')->setData([
       'color' => 'base-900',
-      'other' => ['ink' => 'base-0-content', 'class' => 'base-line', 'size' => 'base-1000'],
+      'other' => [
+        'ink' => 'base-0-content',
+        'class' => 'base-line',
+        'size' => 'base-1000',
+        'bare' => 'base-content',
+        'rgb' => 'rgb(var(--color-base-500) / 50)',
+        'other_var' => 'var(--color-baseline)',
+      ],
     ])->save();
   }
 
@@ -91,6 +98,9 @@ final class NeutralRenameUpdateTest extends KernelTestBase {
     $this->assertSame('neutral-0-content', $loader->get('other.ink'));
     $this->assertSame('base-line', $loader->get('other.class'), 'Only shade values are rewritten.');
     $this->assertSame('base-1000', $loader->get('other.size'), 'Only real shades are rewritten.');
+    $this->assertSame('neutral-content', $loader->get('other.bare'));
+    $this->assertSame('rgb(var(--color-neutral-500) / 50)', $loader->get('other.rgb'), 'The rgb format is rewritten too.');
+    $this->assertSame('var(--color-baseline)', $loader->get('other.other_var'));
 
     $this->assertStringContainsString('neo_loader.settings', $message);
     $this->assertStringContainsString('Rebuild', $message);

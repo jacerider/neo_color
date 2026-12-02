@@ -10,8 +10,10 @@ and bare `text-base` is Tailwind's 1rem again.
 
 - **Update hook `neo_color_update_20001`** renames the `base` palette to `neutral` (shades and
   settings kept), moves every scheme's `base` role to `neutral`, points palettes whose content
-  color came from `base` at `neutral`, and rewrites stored color values such as `base-900` in
-  any config (for example `neo_loader.settings`) to `neutral-900`. The shipped `neutral` palette
+  color came from `base` at `neutral`, and rewrites stored color values in any config (for example
+  `neo_loader.settings`): `base-900` and `base-content` become `neutral-900` and
+  `neutral-content`, and the color element's rgb format `rgb(var(--color-base-900))` reads
+  `--color-neutral-900`. The shipped `neutral` palette
   (Tailwind's fixed grays, disabled by default) is retired: the update deletes it, and stops
   without changing anything if a site has it enabled or a scheme uses it.
 - The gray-family fallback (`gray`, `slate`, `zinc`, `stone` alias the neutral palette when not

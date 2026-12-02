@@ -172,9 +172,10 @@ final class NeutralClassRewriter {
     $this->loose = "/(?<![\\w-])(?:$prefix)-base(?=-)/";
     $this->dynamic = "/(?<![\\w-])(?:$prefix)-"
       . "(?:['\"`]\\s*(?:~|\\.|\\+)|\\{\\{|\\$\\{|\\{\\$|\\$[A-Za-z_]|#\\{)/";
-    $this->quotedShade = "/(['\"`])base-($shade(?:-content)?)\\1/";
+    $value = "(?:$shade(?:-content)?|content|hover(?:-content)?)";
+    $this->quotedShade = "/(['\"`])base-($value)\\1/";
     $this->yamlShade = "/^([ \\t]*(?:-[ \\t]+|[\\w.\\-]+:[ \\t]+))"
-      . "base-($shade(?:-content)?)[ \\t]*$/m";
+      . "base-($value)[ \\t]*$/m";
   }
 
   /**
@@ -333,7 +334,8 @@ final class NeutralClassRewriter {
     if (preg_match_all('/--color-base(?!\w)[\w-]*/', $value, $matches)) {
       $found = array_merge($found, $matches[0]);
     }
-    if (preg_match('/^base-' . self::SHADE . '(?:-content)?$/', $value)) {
+    $color = '(?:' . self::SHADE . '(?:-content)?|content|hover(?:-content)?)';
+    if (preg_match('/^base-' . $color . '$/', $value)) {
       $found[] = $value;
     }
     if (preg_match_all('/[\w-]*form-item-base(?![A-Za-z0-9_])[\w-]*/', $value, $matches)) {
