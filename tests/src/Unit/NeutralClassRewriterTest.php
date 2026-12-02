@@ -88,6 +88,16 @@ final class NeutralClassRewriterTest extends UnitTestCase {
         'btn btn-base btn-outline-base btn-text-base lg:btn-lg',
         'btn btn-neutral btn-outline-neutral btn-text-neutral lg:btn-lg',
       ],
+      'form item color utilities' => [
+        'form-item-base-base-0 form-item-border-base-300 form-item-base-primary',
+        'form-item-neutral-neutral-0 form-item-border-neutral-300 '
+        . 'form-item-neutral-primary',
+      ],
+      'form item family' => [
+        'bg-form-item-base hover:bg-form-item-base-50 border-form-item-base-200',
+        'bg-form-item-neutral hover:bg-form-item-neutral-50 '
+        . 'border-form-item-neutral-200',
+      ],
       'misc prefixes' => [
         'fill-base-500 stroke-base-500 outline-base-300 decoration-base-400 '
         . 'shadow-base-900 caret-base-700 accent-base-500',
@@ -114,6 +124,31 @@ final class NeutralClassRewriterTest extends UnitTestCase {
       .c { --color-baseline: 1; }
       CSS, $result['contents']);
     $this->assertCount(3, $result['rows']);
+  }
+
+  /**
+   * The form field color variables of neo_base follow the family rename.
+   */
+  public function testFormItemVariables(): void {
+    $css = <<<'CSS'
+      :root { --form-item-base: rgb(var(--color-base-0)); }
+      .a { --color-form-item-base-invalid: var(--form-item-base-invalid); }
+      .b { --form-item-baseline: 1; }
+      CSS;
+    $result = $this->rewriter->rewrite($css, 'css');
+    $this->assertSame(<<<'CSS'
+      :root { --form-item-neutral: rgb(var(--color-neutral-0)); }
+      .a { --color-form-item-neutral-invalid: var(--form-item-neutral-invalid); }
+      .b { --form-item-baseline: 1; }
+      CSS, $result['contents']);
+    $this->assertSame(
+      'form-item-base → form-item-neutral',
+      $result['rows'][0]['change'],
+    );
+    $this->assertSame(
+      ['bg-form-item-base-50'],
+      $this->rewriter->find('p-2 bg-form-item-base-50'),
+    );
   }
 
   /**

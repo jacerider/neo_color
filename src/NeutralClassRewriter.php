@@ -22,7 +22,9 @@ namespace Drupal\neo_color;
  *   judgeTextBase());
  * - `--color-base` and `--color-base-*` CSS variables;
  * - a string that is exactly a shade value (`'base-900'`, `color: base-900`
- *   in YAML), as a color element stores it.
+ *   in YAML), as a color element stores it;
+ * - neo_base's form field color family, `form-item-base` (variables,
+ *   utilities and the classes that read it), to `form-item-neutral`.
  *
  * What it only reports: class names assembled in code (`'bg-' ~ role`), a
  * `<prefix>-base-` token none of the rules match, and a literal `'base'` in
@@ -91,7 +93,19 @@ final class NeutralClassRewriter {
     'btn',
     'btn-outline',
     'btn-text',
+    // And its form field colors: `form-item-base-base-0`,
+    // `form-item-border-base-300`.
+    'form-item-base',
+    'form-item-border',
   ];
+
+  /**
+   * The form field color family of neo_base, renamed with the palette.
+   *
+   * `--form-item-base*`, `--color-form-item-base*`, `bg-form-item-base-50`
+   * and the `form-item-base-<color>` utility all become `form-item-neutral`.
+   */
+  private const FORM_ITEM = '/(?<![A-Za-z0-9_])form-item-base(?![A-Za-z0-9_])/';
 
   /**
    * A shade id.
@@ -184,7 +198,10 @@ final class NeutralClassRewriter {
     foreach ($matches as $match) {
       [$token, $offset] = $match[0];
       $recognized[$offset] = TRUE;
-      $new = $match[1][0] . '-neutral' . $match[2][0];
+      $prefix = $match[1][0] === 'form-item-base'
+        ? 'form-item-neutral'
+        : $match[1][0];
+      $new = $prefix . '-neutral' . $match[2][0];
       $change = "$token → $new";
       $after = $source[$offset + strlen($token)] ?? '';
       if ($match[1][0] === 'text' && $match[2][0] === '' && $after !== '/') {
@@ -208,6 +225,20 @@ final class NeutralClassRewriter {
         self::CHANGED,
         "$token → --color-neutral",
         'CSS variable.',
+      ];
+    }
+
+    preg_match_all(self::FORM_ITEM, $source, $matches, PREG_OFFSET_CAPTURE);
+    foreach ($matches[0] as [$token, $offset]) {
+      // A `form-item-base-base-0` utility was rewritten whole above.
+      if (isset($edits[$offset])) {
+        continue;
+      }
+      $edits[$offset] = [strlen($token), 'form-item-neutral'];
+      $rows[$offset][] = [
+        self::CHANGED,
+        'form-item-base → form-item-neutral',
+        'neo_base form field color.',
       ];
     }
 
@@ -305,7 +336,10 @@ final class NeutralClassRewriter {
     if (preg_match('/^base-' . self::SHADE . '(?:-content)?$/', $value)) {
       $found[] = $value;
     }
-    return $found;
+    if (preg_match_all('/[\w-]*form-item-base(?![A-Za-z0-9_])[\w-]*/', $value, $matches)) {
+      $found = array_merge($found, $matches[0]);
+    }
+    return array_values(array_unique($found));
   }
 
   /**

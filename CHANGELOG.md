@@ -25,8 +25,10 @@ and bare `text-base` is Tailwind's 1rem again.
   `profiles/custom`) and also reports `base` tokens in exported config and component tree props;
   with paths it covers just those, so a package migrates on its own. It is a dry run unless
   `--write` is given. It rewrites palette utilities under any variant, `!` or opacity
-  (`md:hover:bg-base-100/50`), neo_base's color-taking button utilities (`btn-base`,
-  `btn-outline-base`, `btn-text-base`), the bare `bg-base` forms, `--color-base*` variables and strings
+  (`md:hover:bg-base-100/50`), neo_base's color-taking button and form field utilities (`btn-base`,
+  `btn-outline-base`, `btn-text-base`, `form-item-base-base-0`, `form-item-border-base-300`),
+  neo_base's form field color family (`--form-item-base*`, `bg-form-item-base-50`, renamed
+  `form-item-neutral`), the bare `bg-base` forms, `--color-base*` variables and strings
   that are exactly a shade value (`'base-900'`). A bare `text-base` is judged by its class list:
   a font size beside it means it was the color (`text-neutral`), a color beside it means it was
   the 1rem size (kept); a ternary branch is also judged by the branches it stands in for, and
