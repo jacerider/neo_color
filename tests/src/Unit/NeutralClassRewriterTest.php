@@ -84,6 +84,10 @@ final class NeutralClassRewriterTest extends UnitTestCase {
         'placeholder-base-400 placeholder:text-base-400',
         'placeholder-neutral-400 placeholder:text-neutral-400',
       ],
+      'buttons' => [
+        'btn btn-base btn-outline-base btn-text-base lg:btn-lg',
+        'btn btn-neutral btn-outline-neutral btn-text-neutral lg:btn-lg',
+      ],
       'misc prefixes' => [
         'fill-base-500 stroke-base-500 outline-base-300 decoration-base-400 '
         . 'shadow-base-900 caret-base-700 accent-base-500',
@@ -333,7 +337,7 @@ final class NeutralClassRewriterTest extends UnitTestCase {
   public function testLookalikes(): void {
     $source = <<<'TWIG'
       A text-based search in the neo-base theme, items-baseline,
-      .btn-base, base_theme, bg-baseline, my-bg-base-100, $text-base_x,
+      .btn-based, base_theme, bg-baseline, my-bg-base-100, $text-base_x,
       --color-baseline, rebase-500, "base-ish", database.
       TWIG;
     $result = $this->rewriter->rewrite($source, 'twig');

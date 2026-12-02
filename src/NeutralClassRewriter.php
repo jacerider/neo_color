@@ -54,7 +54,7 @@ final class NeutralClassRewriter {
   public const MANUAL = 'manual';
 
   /**
-   * The utility prefixes that take a color.
+   * The utility prefixes that take a color: Tailwind's and neo_base's.
    */
   private const PREFIXES = [
     'bg',
@@ -86,6 +86,11 @@ final class NeutralClassRewriter {
     'accent',
     'caret',
     'placeholder',
+    // neo_base's button utilities take a color too: `btn-base`,
+    // `btn-outline-base`, `btn-text-base`.
+    'btn',
+    'btn-outline',
+    'btn-text',
   ];
 
   /**
