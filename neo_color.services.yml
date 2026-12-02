@@ -9,3 +9,16 @@ services:
     arguments: ['@entity_type.manager']
     tags:
       - { name: 'event_subscriber' }
+
+  neo_color.neutral_class_rewriter:
+    class: '\Drupal\neo_color\NeutralClassRewriter'
+
+  neo_color.neutral_codemod:
+    class: '\Drupal\neo_color\NeutralCodemod'
+    arguments:
+      - '%app.root%'
+      - '@neo_color.neutral_class_rewriter'
+      - '@config.storage.sync'
+      - '@entity_type.manager'
+      - '@entity_field.manager'
+      - '@database'

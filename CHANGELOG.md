@@ -20,6 +20,18 @@ and bare `text-base` is Tailwind's 1rem again.
   `pallet_neutral`, `base_content` is `neutral_content`.
 - Templates and CSS are not migrated by the update: run `drush neo:color:migrate-neutral`, then
   rebuild the assets. `base` stays a refused palette name.
+- **`drush neo:color:migrate-neutral [path ...] [--write]`** is the codemod. Without paths it
+  covers the site's own code (every theme outside `themes/contrib`, `modules/custom`,
+  `profiles/custom`) and also reports `base` tokens in exported config and component tree props;
+  with paths it covers just those, so a package migrates on its own. It is a dry run unless
+  `--write` is given. It rewrites palette utilities under any variant, `!` or opacity
+  (`md:hover:bg-base-100/50`), the bare `bg-base` forms, `--color-base*` variables and strings
+  that are exactly a shade value (`'base-900'`). A bare `text-base` is judged by its class list:
+  a font size beside it means it was the color (`text-neutral`), a color beside it means it was
+  the 1rem size (kept); a ternary branch is also judged by the branches it stands in for, and
+  undecided ones become the color they render today and are listed as `review`. Class names
+  assembled in code, unrecognized `base-` tokens, literal `'base'` near color code and generated
+  files are listed as `manual` and never written. Rows filter by status: `--filter=review`.
 
 ## Fixed role colors that no scheme re-scopes
 

@@ -7,14 +7,30 @@ namespace Drupal\neo_color\Drush\Commands;
 use Consolidation\OutputFormatters\StructuredData\PropertyList;
 use Consolidation\OutputFormatters\StructuredData\RowsOfFields;
 use Drupal\neo_color\Element\Scheme;
+use Drupal\neo_color\NeutralClassRewriter;
+use Drupal\neo_color\NeutralCodemod;
 use Drupal\neo_color\SchemeInterface;
 use Drush\Attributes as CLI;
 use Drush\Commands\DrushCommands;
+use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
  * Drush commands for Neo Color.
  */
 final class NeoColorCommands extends DrushCommands {
+
+  public function __construct(
+    private readonly NeutralCodemod $neutralCodemod,
+  ) {
+    parent::__construct();
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public static function create(ContainerInterface $container): self {
+    return new self($container->get('neo_color.neutral_codemod'));
+  }
 
   /**
    * List the enabled color schemes.
@@ -253,6 +269,101 @@ final class NeoColorCommands extends DrushCommands {
     }
 
     return new PropertyList($data);
+  }
+
+  /**
+   * Move themes and modules from `base` color utilities to `neutral`.
+   *
+   * Release 2.0 renamed the `base` palette to `neutral` and generates no
+   * `base-*` utilities. Without paths it covers the site's own code (every
+   * theme outside themes/contrib, modules/custom, profiles/custom) and also
+   * reports `base` tokens in exported config and component tree props, which
+   * it never writes. With paths it covers just those, so a package can be
+   * migrated on its own.
+   *
+   * It reads .twig, .html, .css, .scss, .ts, .tsx, .js, .mjs, .php, .module,
+   * .theme, .inc, .install, .yml, .yaml and .md files, skipping
+   * node_modules, dist, vendor, lib, .git and *.min.* files.
+   *
+   * Statuses: "changed" is rewritten (or would be); "review" is a bare
+   * `text-base` rewritten to the color it renders today, which may have
+   * meant the 1rem size; "kept" is a bare `text-base` left as the size;
+   * "manual" is never written and needs a person.
+   */
+  #[CLI\Command(name: 'neo:color:migrate-neutral', aliases: ['neoc-neutral'])]
+  #[CLI\Argument(name: 'paths', description: 'Directories or files. Defaults to the site\'s themes and custom modules.')]
+  #[CLI\Option(name: 'write', description: 'Write the changes. Without it, only report them.')]
+  #[CLI\FieldLabels(labels: [
+    'status' => 'Status',
+    'file' => 'File',
+    'line' => 'Line',
+    'change' => 'Change',
+    'note' => 'Note',
+  ])]
+  #[CLI\DefaultFields(fields: ['status', 'file', 'line', 'change', 'note'])]
+  #[CLI\FilterDefaultField(field: 'status')]
+  #[CLI\Usage(name: 'drush neo:color:migrate-neutral', description: 'Report what would change in the site\'s themes and custom modules, config and content.')]
+  #[CLI\Usage(name: 'drush neo:color:migrate-neutral --write', description: 'Rewrite the site\'s themes and custom modules.')]
+  #[CLI\Usage(name: 'drush neo:color:migrate-neutral web/themes/contrib/neo_theme --write', description: 'Migrate one package.')]
+  #[CLI\Usage(name: 'drush neo:color:migrate-neutral --filter=manual', description: 'Only what needs a person.')]
+  public function migrateNeutral(array $paths, array $options = ['format' => 'table', 'write' => FALSE]): RowsOfFields {
+    $site = !$paths;
+    if ($site) {
+      $paths = $this->neutralCodemod->defaultPaths();
+    }
+    else {
+      $paths = array_map([$this, 'resolvePath'], $paths);
+    }
+
+    $write = (bool) $options['write'];
+    $result = $this->neutralCodemod->migrateFiles($paths, $write);
+    $rows = $result['rows'];
+    if ($site) {
+      $rows = array_merge(
+        $rows,
+        $this->neutralCodemod->scanConfig(),
+        $this->neutralCodemod->scanContent(),
+      );
+    }
+
+    $counts = array_count_values(array_column($rows, 'status')) + [
+      NeutralClassRewriter::CHANGED => 0,
+      NeutralClassRewriter::REVIEW => 0,
+      NeutralClassRewriter::KEPT => 0,
+      NeutralClassRewriter::MANUAL => 0,
+    ];
+    $this->logger()->notice(dt('Paths: @paths', [
+      '@paths' => implode(', ', $paths),
+    ]));
+    $this->logger()->success(dt('@verb @files file(s): @changed changed, @review to review, @kept text-base kept as the size, @manual for a person.', [
+      '@verb' => $write ? 'Rewrote' : 'Would rewrite',
+      '@files' => $result['files'],
+      '@changed' => $counts[NeutralClassRewriter::CHANGED],
+      '@review' => $counts[NeutralClassRewriter::REVIEW],
+      '@kept' => $counts[NeutralClassRewriter::KEPT],
+      '@manual' => $counts[NeutralClassRewriter::MANUAL],
+    ]));
+    if (!$write && $result['files']) {
+      $this->logger()->notice(dt('Dry run: nothing was written. Add --write to apply.'));
+    }
+    return new RowsOfFields($rows);
+  }
+
+  /**
+   * Resolves a path argument against the working directory or the site.
+   */
+  private function resolvePath(string $path): string {
+    if (file_exists($path)) {
+      return $path;
+    }
+    foreach ([DRUPAL_ROOT, dirname(DRUPAL_ROOT)] as $base) {
+      if (file_exists($base . '/' . $path)) {
+        return $base . '/' . $path;
+      }
+    }
+    throw new \InvalidArgumentException(dt('No such path: @path', [
+      '@path' => $path,
+    ]));
   }
 
   /**
